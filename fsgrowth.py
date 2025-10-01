@@ -212,8 +212,11 @@ def creategraph_pyplot(data: pd.DataFrame, mean: dict, fs: str):
     plt.gcf().subplots_adjust(bottom=0.20)
     plt.title(f'Free GB by day - {hostname}:{fs}', fontsize=16)
 
+    # Create secondary y-axis for delta
+    ax2 = ax.twinx()
+
     # Highlight weekends
-    for i, (date, row) in enumerate(data.iterrows()):
+    for date, row in data.iterrows():
         if row['weekend']:
             ax.axvspan(mdates.date2num(date) - 0.5,
                        mdates.date2num(date) + 0.5,
@@ -221,24 +224,27 @@ def creategraph_pyplot(data: pd.DataFrame, mean: dict, fs: str):
                        alpha=0.3)
 
     # Free
-    plt.plot(mdates.date2num(list(data.index)), data.free, linewidth=3,
-             color=palette['blue'])
-#    # Rolling 7day average [useless, this just overwrites the "normal" line]
-#    plt.plot(mdates.date2num(list(data.index)), data.avg, linewidth=3,
-#        color=palette['yellow'])
+    ax.plot(mdates.date2num(list(data.index)), data.free, linewidth=3,
+            color=palette['blue'])
 
-    # Delta change
-    plt.bar(mdates.date2num(list(data.index)), data.delta, alpha=.5,
+    # Delta change on secondary axis
+    ax2.bar(mdates.date2num(list(data.index)), data.delta, alpha=.5,
             align='center',
             color=[palette['green'] if value >= 0
             else palette['red'] for value in data.delta])
 
+    # Configure primary axis (free space)
     ax.grid(visible=True, which='major', color='gray', linestyle='-', alpha=.3)
     [ax.spines[x].set_visible(False)
      for x in ['top', 'right', 'bottom', 'left']]
     style.use('fivethirtyeight')
     ax.set_facecolor(palette['bg'])
     fig.set_edgecolor(palette['bg'])
+
+    # Configure secondary axis (delta)
+    ax2.spines['right'].set_visible(False)
+    ax2.set_ylabel('Delta GB', fontsize=14, color=palette['gray'])
+    ax2.tick_params(axis='y', colors=palette['gray'])
 
     # Set the x axis
     plt.xticks(rotation=90, fontsize=12)
@@ -248,16 +254,16 @@ def creategraph_pyplot(data: pd.DataFrame, mean: dict, fs: str):
     ax.xaxis.set_major_locator(mdates.DayLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter('%b %d'))
     ax.set_xticks(ax.get_xticks())
-    # ax.set_xticks(ax.get_xticks()[1:-1])
 
-    # Set the y axis
+    # Set the y axis for free space
     plt.yticks(fontsize=12)
     bottom = int(round(ax.get_yticks()[0]))
     top = int(round(ax.get_yticks()[-1]))
     ystep = int(round((top - bottom) / 10))
     yrange = list(range(bottom, top, ystep))
     ax.set_yticks(yrange[1:])
-    ax.set_ylabel('GB', fontsize=14)
+    ax.set_ylabel('Free GB', fontsize=14, color=palette['blue'])
+    ax.tick_params(axis='y', colors=palette['blue'])
 
     # Is this a first run? Make a sad empty graph with a promise
     if len(ax.get_xticks()) <= 1:
