@@ -1,4 +1,6 @@
 *.csv
 *.png
 *.html
+*.pyc
 .env
+__pycache__
